@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امکان‌سنجی زمین منابع نفت اصفهان (نقشه ماهواره‌ای و لکه‌گذاری کامل)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --primary: #0f4c81;
+      --accent: #0284c7;
+      --border: #e2e8f0;
+      --hospital: #dc2626;
+      --mall: #2563eb;
+      --residential: #16a34a;
+      --recreation: #ea580c;
+      --site: #f59e0b;
+      --metro: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.8;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c81, #1e3a8a);
+      color: #fff;
+      padding: 2rem 1rem;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0 0 0.5rem 0; font-size: 1.8rem; }
+    header p { margin: 0; opacity: 0.92; font-size: 0.95rem; }
+    .container {
+      max-width: 1140px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+    }
+    section {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    h2 {
+      color: var(--primary);
+      border-bottom: 2px solid #e0f2fe;
+      padding-bottom: 0.5rem;
+      margin-top: 0;
+      font-size: 1.35rem;
+    }
+    h3 { color: #0369a1; font-size: 1.1rem; margin-top: 1.2rem; }
+    .highlight-box {
+      background: #f0f9ff;
+      border-right: 4px solid var(--accent);
+      padding: 1rem;
+      border-radius: 6px;
+      margin: 1rem 0;
+    }
+    .alert-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+      display: none;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0 1.25rem;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.75rem;
+      text-align: right;
+    }
+    th {
+      background-color: #f1f5f9;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background-color: #fafafa; }
+    tr.clickable-row { cursor: pointer; transition: background 0.15s; }
+    tr.clickable-row:hover td { background-color: #e0f2fe !important; }
+    #map-container {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      margin-top: 0.75rem;
+    }
+    #map { height: 560px; width: 100%; z-index: 1; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .filter-btn, .radius-select, .search-input {
+      font-family: 'Vazirmatn', sans-serif;
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 0.42rem 0.85rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+    .filter-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .search-input { min-width: 210px; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .popup-links {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .popup-links a {
+      display: block;
+      text-align: center;
+      padding: 5px 8px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .btn-gmap { background: #1a73e8; color: #fff; }
+    .btn-neshan { background: #00b894; color: #fff; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .checklist { list-style: none; padding-right: 0; }
+    .checklist li { margin-bottom: 0.4rem; }
+    .table-wrap { overflow-x: auto; }
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>امکان‌سنجی اولیه پروژه زمین منابع نفت اصفهان</h1>
+  <p>۲۹ دسامبر ۲۰۲۶ · نقشه ماهواره‌ای پیش‌فرض با لکه‌گذاری برج‌ها، بیمارستان‌ها، مراکز خرید و تفریحی</p>
+</header>
+
+<div class="container">
+
+  <section>
+    <h2>۱. خلاصه مدیریتی</h2>
+    <div class="highlight-box">
+      <strong>توصیه اولیه: ادامه مشروط.</strong> موقعیت برای توسعه مختلط (درمانی–اداری، مسکونی و خرده‌فروشی محلی) قوی است، اما سودآوری به قیمت زمین، تراکم مجاز و ترکیب کاربری وابسته است. هیچ‌کدام از این سه برای قطعه شما هنوز مشخص نیست.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>موضوع</th><th>ارزیابی</th></tr></thead>
+        <tbody>
+          <tr><td>جایگاه محله</td><td>برخوردار و متوسط رو به بالا</td></tr>
+          <tr><td>نقطه قوت اصلی</td><td>مترو، دو دانشگاه و خوشه بیمارستانی در نزدیکی</td></tr>
+          <tr><td>محصول پیشنهادی</td><td>مجموعه مختلط میان‌مرتبه تا بلند، به‌صورت فازبندی‌شده</td></tr>
+          <tr><td>محصول غیرپیشنهادی</td><td>مال بزرگ؛ ساخت صرفاً مسکونی با فروش متعارف</td></tr>
+          <tr><td>ریسک اصلی</td><td>گران بودن زمین، ضوابط نامعلوم، وضعیت درختان و آب، نوسان شدید اقتصاد</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>۲. موقعیت، محله و بافت شهری</h2>
+    <p>مختصات <strong>۳۲٫۶۱۲۲۸، ۵۱٫۶۶۳۲۹</strong> در محدوده خیابان هزارجریب، جنوب اصفهان است. در فاصله حدود ۱۵۰ متری آن، نقطه‌ای با نام «منابع نفت اصفهان» روی نقشه گوگل ثبت شده است.</p>
+    <p><strong>یافته مهم:</strong> زمین ۱۵ هکتاری معروف به «هزارجریب» که در اصل متعلق به وزارت نفت بود، در سال ۱۴۰۲ به وزارت نیرو منتقل و در ۴ دی ۱۴۰۳ به مبلغ ۳۵٫۴ هزار میلیارد تومان در مزایده مولدسازی واگذار شد. تطبیق با سند و نقشه ثبتی همچنان نیازمند استعلام رسمی است.</p>
+  </section>
+
+  <section>
+    <h2>۳. نقشه ماهواره‌ای تعاملی و لکه‌گذاری کامل</h2>
+    <p>لایه پیش‌فرض روی <strong>تصویر ماهواره‌ای (Esri World Imagery)</strong> تنظیم شده است. می‌توانید لایه‌ها را فیلتر کنید، شعاع را تغییر دهید، نام مرکز را جست‌وجو کنید و با کلیک روی هر نشانگر یا ردیف جدول، لینک مستقیم تصاویر و مسیریابی در <strong>گوگل مپ</strong> و <strong>نشان</strong> را باز کنید.</p>
+
+    <div class="toolbar">
+      <button type="button" class="filter-btn active" data-cat="residential" onclick="toggleLayer('residential', this)"><span class="dot" style="background:var(--residential)"></span> برج‌ها و مسکونی</button>
+      <button type="button" class="filter-btn active" data-cat="hospital" onclick="toggleLayer('hospital', this)"><span class="dot" style="background:var(--hospital)"></span> بیمارستان‌ها</button>
+      <button type="button" class="filter-btn active" data-cat="mall" onclick="toggleLayer('mall', this)"><span class="dot" style="background:var(--mall)"></span> مراکز خرید و مال‌ها</button>
+      <button type="button" class="filter-btn active" data-cat="recreation" onclick="toggleLayer('recreation', this)"><span class="dot" style="background:var(--recreation)"></span> مراکز تفریحی و گردشگری</button>
+      <button type="button" class="filter-btn active" data-cat="zones" onclick="toggleLayer('zones', this)"><span class="dot" style="background:#94a3b8"></span> پهنه‌ها و شعاع ۱ و ۲ کیلومتر</button>
+      <select class="radius-select" id="radiusFilter" onchange="applyFilters()">
+        <option value="999">همه فواصل</option>
+        <option value="2">تا ۲ کیلومتر</option>
+        <option value="5">تا ۵ کیلومتر</option>
+      </select>
+      <input type="text" class="search-input" id="searchInput" placeholder="جست‌وجوی نام مرکز..." oninput="applyFilters()" />
+    </div>
+
+    <div id="map-container">
+      <div id="map"></div>
+    </div>
+    <div id="tileAlert" class="alert-box">
+      در صورت کندی یا محدودیت کاشی ماهواره‌ای در شبکه فعلی، از منوی لایه‌های بالای نقشه به <strong>Esri خیابان‌ها</strong> یا <strong>Google Maps</strong> سوییچ کنید یا از دکمه‌های <strong>گوگل مپ / نشان</strong> در پاپ‌آپ استفاده کنید.
+    </div>
+  </section>
+
+  <section>
+    <h2>۴. فاصله‌های رانندگی تا مراکز اصلی</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>مقصد</th>
+            <th>فاصله خط مستقیم (کیلومتر)</th>
+            <th>زمان رانندگی تقریبی</th>
+            <th>مسیر و کیلومتر رانندگی</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>دروازه دولت (مرکز شهر)</td>
+            <td>۵٫۱</td>
+            <td>حدود ۱۳ دقیقه</td>
+            <td><a href="https://www.google.com/maps/dir/32.61228,51.66329/32.6579,51.6675" target="_blank" rel="noopener">مشاهده مسیر</a></td>
+          </tr>
+          <tr>
+            <td>میدان نقش جهان</td>
+            <td>۵٫۲</td>
+            <td>ثبت نشد</td>
+            <td><a href="https://www.google.com/maps/dir/32.61228,51.66329/32.6574,51.6776" target="_blank" rel="noopener">مشاهده مسیر</a></td>
+          </tr>
+          <tr>
+            <td>اصفهان سیتی سنتر</td>
+            <td>۷٫۲</td>
+            <td>حدود ۲۴ دقیقه</td>
+            <td><a href="https://www.google.com/maps/dir/32.61228,51.66329/32.5515,51.6915" target="_blank" rel="noopener">مشاهده مسیر</a></td>
+          </tr>
+          <tr>
+            <td>فرودگاه شهید بهشتی</td>
+            <td>۲۴٫۹</td>
+            <td>داده قابل اتکا ثبت نشده</td>
+            <td><a href="https://www.google.com/maps/dir/32.61228,51.66329/32.7508,51.8613" target="_blank" rel="noopener">مشاهده مسیر</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>۵. جزئیات لکه‌گذاری اطراف (کلیک روی هر ردیف = زوم روی نقشه)</h2>
+
+    <h3>برج‌ها و مجتمع‌های مسکونی اطراف</h3>
+    <div class="table-wrap">
+      <table id="tbl-residential">
+        <thead><tr><th>کد</th><th>مجموعه</th><th>موقعیت / ویژگی</th><th>فاصله مستقیم (کیلومتر)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3>بیمارستان‌های اطراف</h3>
+    <div class="table-wrap">
+      <table id="tbl-hospital">
+        <thead><tr><th>کد</th><th>بیمارستان</th><th>نوع</th><th>فاصله مستقیم (کیلومتر)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3>مال‌ها و مراکز خرید اطراف</h3>
+    <div class="table-wrap">
+      <table id="tbl-mall">
+        <thead><tr><th>کد</th><th>مرکز</th><th>مقیاس و ویژگی</th><th>فاصله مستقیم (کیلومتر)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3>مراکز تفریحی و گردشگری اطراف</h3>
+    <div class="table-wrap">
+      <table id="tbl-recreation">
+        <thead><tr><th>کد</th><th>مرکز</th><th>نوع کاربری</th><th>فاصله مستقیم (کیلومتر)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>۶. حقوقی، بازار، گزینه‌ها و ریسک‌ها</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ریسک</th><th>شدت</th><th>اقدام کاهنده</th></tr></thead>
+        <tbody>
+          <tr><td>ضوابط و تراکم کمتر از انتظار</td><td><span class="badge badge-danger">زیاد</span></td><td>استعلام پیش از خرید یا طراحی</td></tr>
+          <tr><td>وجود باغ یا درختان مشمول کمیسیون باغات</td><td><span class="badge badge-danger">زیاد</span></td><td>برداشت درختان و نظر کمیسیون</td></tr>
+          <tr><td>جنگ و نااطمینانی سیاسی</td><td><span class="badge badge-danger">زیاد</span></td><td>فازبندی و نقدینگی ذخیره</td></tr>
+          <tr><td>جهش هزینه ساخت و مصالح</td><td><span class="badge badge-danger">زیاد</span></td><td>تعدیل قرارداد و خرید زودهنگام</td></tr>
+          <tr><td>آب و انشعابات</td><td><span class="badge badge-danger">زیاد</span></td><td>استعلام کتبی ظرفیت آب، برق و گاز</td></tr>
+          <tr><td>رکود معاملات و کندی فروش</td><td><span class="badge badge-warn">متوسط تا زیاد</span></td><td>متراژ کوچک‌تر و اجاره بخشی از تجاری</td></tr>
+          <tr><td>ترافیک و مخالفت اجتماعی</td><td><span class="badge badge-warn">متوسط</span></td><td>مطالعه اثرات ترافیکی و فضای سبز</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="checklist">
+      <li>☐ دستور نقشه و استعلام طرح تفصیلی از شهرداری</li>
+      <li>☐ استعلام کمیسیون باغات، آب، برق، گاز و حریم‌ها</li>
+      <li>☐ تأیید مکتوب وضعیت تهاتر عوارض پروانه</li>
+      <li>☐ نقشه‌برداری، ژئوتکنیک و مطالعه ترافیک</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>گزارش تعاملی امکان‌سنجی زمین منابع نفت اصفهان · نسخه ماهواره‌ای کامل</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const SITE_COORDS = [32.61228, 51.66329];
+
+  const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: '&copy; Esri Satellite'
+  });
+  const esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: '&copy; Esri'
+  });
+  const cartoLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20, subdomains: 'abcd', attribution: '&copy; CARTO'
+  });
+  const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    maxZoom: 20, attribution: '&copy; Google Maps'
+  });
+
+  const map = L.map('map', {
+    center: [32.615, 51.660],
+    zoom: 13,
+    layers: [esriSat]
+  });
+
+  let switchedToFallback = false;
+  esriSat.on('tileerror', () => {
+    document.getElementById('tileAlert').style.display = 'block';
+    if (!switchedToFallback) {
+      switchedToFallback = true;
+      map.removeLayer(esriSat);
+      map.addLayer(esriStreet);
+    }
+  });
+
+  L.control.layers({
+    "تصویر ماهواره‌ای Esri (پیش‌فرض)": esriSat,
+    "Esri خیابان‌ها": esriStreet,
+    "CARTO روشن": cartoLight,
+    "Google Maps": googleStreets
+  }).addTo(map);
+
+  const layers = {
+    residential: L.layerGroup().addTo(map),
+    hospital: L.layerGroup().addTo(map),
+    mall: L.layerGroup().addTo(map),
+    recreation: L.layerGroup().addTo(map),
+    zones: L.layerGroup().addTo(map)
+  };
+
+  // دایره‌های ۱ و ۲ کیلومتری
+  L.circle(SITE_COORDS, { radius: 1000, color: '#f8fafc', weight: 1.5, fillColor: '#38bdf8', fillOpacity: 0.08, dashArray: '5,5' })
+    .bindTooltip('شعاع ۱ کیلومتری').addTo(layers.zones);
+  L.circle(SITE_COORDS, { radius: 2000, color: '#cbd5e1', weight: 1.5, fillColor: '#94a3b8', fillOpacity: 0.05, dashArray: '5,5' })
+    .bindTooltip('شعاع ۲ کیلومتری').addTo(layers.zones);
+
+  // لکه‌گذاری تقریبی پهنه سایت و خوشه درمانی مجاور
+  L.polygon([
+    [32.6148, 51.6598],
+    [32.6148, 51.6665],
+    [32.6095, 51.6665],
+    [32.6095, 51.6598]
+  ], { color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.22 })
+    .bindTooltip('پهنه تقریبی سایت منابع نفت / هزارجریب').addTo(layers.zones);
+
+  function createIcon(color, text) {
+    return L.divIcon({
+      className: 'custom-div-icon',
+      html: `<div style="background:${color};color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Vazirmatn,sans-serif;font-weight:bold;font-size:11px;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.45);">${text}</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+  }
+
+  L.marker(SITE_COORDS, { icon: createIcon('#f59e0b', '★') })
+    .bindPopup(`
+      <div style="font-family:Vazirmatn,sans-serif;text-align:right;direction:rtl;min-width:190px;">
+        <strong>★ سایت پروژه (منابع نفت اصفهان)</strong><br>32.61228, 51.66329
+        <div class="popup-links">
+          <a class="btn-gmap" href="https://www.google.com/maps/search/?api=1&query=32.61228,51.66329" target="_blank" rel="noopener">تصاویر و موقعیت در گوگل مپ</a>
+          <a class="btn-neshan" href="https://neshan.org/maps/@32.61228,51.66329,16z" target="_blank" rel="noopener">مشاهده در نشان</a>
+        </div>
+      </div>
+    `).addTo(map);
+
+  L.marker([32.6147, 51.6634], { icon: createIcon('#7c3aed', 'M') })
+    .bindPopup(`
+      <div style="font-family:Vazirmatn,sans-serif;text-align:right;direction:rtl;min-width:180px;">
+        <strong>ایستگاه متروی دانشگاه</strong><br>حدود ۳۰۰ متر
+        <div class="popup-links">
+          <a class="btn-gmap" href="https://www.google.com/maps/search/?api=1&query=ایستگاه+مترو+دانشگاه+اصفهان" target="_blank" rel="noopener">گوگل مپ</a>
+          <a class="btn-neshan" href="https://neshan.org/maps/@32.6147,51.6634,16z" target="_blank" rel="noopener">نشان</a>
+        </div>
+      </div>
+    `).addTo(map);
+
+  const points = [
+    // برج‌ها و مجتمع‌های مسکونی (شامل جنوب سایت و شهرک پزشکان)
+    { cat: 'residential', num: 'R1', name: 'برج‌های مسکونی شهرک پزشکان (جنوب سایت)', desc: 'مجاورت مستقیم جنوبی، تکمیل‌شده', dist: 0.35, distText: '۰٫۳۵', lat: 32.6088, lng: 51.6630, q: 'شهرک پزشکان هزارجریب اصفهان' },
+    { cat: 'residential', num: 'R2', name: 'مجتمع مسکونی آفتاب', desc: 'نزدیک سایت', dist: 0.4, distText: '۰٫۴', lat: 32.6095, lng: 51.6602, q: 'مجتمع مسکونی آفتاب هزارجریب اصفهان' },
+    { cat: 'residential', num: 'R3', name: 'برج‌های مسکونی پزشکان (هزارجریب)', desc: 'هزارجریب', dist: 0.5, distText: '۰٫۵', lat: 32.6152, lng: 51.6590, q: 'برج پزشکان هزارجریب اصفهان' },
+    { cat: 'residential', num: 'R4', name: 'مجتمع مسکونی مردآویج', desc: 'شیخ صدوق جنوبی', dist: 1.0, distText: '۱٫۰', lat: 32.6198, lng: 51.6690, q: 'مجتمع مسکونی مرداویج اصفهان' },
+    { cat: 'residential', num: 'R5', name: 'برج باغ گلدن تاور', desc: 'سهروردی', dist: 4.1, distText: '۴٫۱', lat: 32.6252, lng: 51.6215, q: 'برج گلدن تاور اصفهان' },
+    { cat: 'residential', num: 'R6', name: 'برج‌های سپهر (خارج از نقشه اصلی)', desc: 'غرب سایت', dist: 6.1, distText: '۶٫۱', lat: 32.6130, lng: 51.5980, q: 'برج های سپهر اصفهان' },
+
+    // بیمارستان‌ها
+    { cat: 'hospital', num: 'H1', name: 'بیمارستان صنعت نفت', desc: 'وابسته به صنعت نفت', dist: 1.0, distText: '۱٫۰', lat: 32.6185, lng: 51.6695, q: 'بیمارستان صنعت نفت اصفهان' },
+    { cat: 'hospital', num: 'H2', name: 'بیمارستان الزهرا', desc: 'دانشگاهی', dist: 1.1, distText: '۱٫۱', lat: 32.6075, lng: 51.6710, q: 'بیمارستان الزهرا اصفهان' },
+    { cat: 'hospital', num: 'H3', name: 'بیمارستان خانواده', desc: 'خصوصی', dist: 1.2, distText: '۱٫۲', lat: 32.6192, lng: 51.6538, q: 'بیمارستان خانواده اصفهان' },
+    { cat: 'hospital', num: 'H4', name: 'بیمارستان دکتر شریعتی', desc: 'تأمین اجتماعی', dist: 1.8, distText: '۱٫۸', lat: 32.6168, lng: 51.6448, q: 'بیمارستان شریعتی اصفهان' },
+    { cat: 'hospital', num: 'H5', name: 'بیمارستان سپاهان', desc: 'تخصصی', dist: 2.9, distText: '۲٫۹', lat: 32.6258, lng: 51.6380, q: 'بیمارستان سپاهان اصفهان' },
+    { cat: 'hospital', num: 'H6', name: 'بیمارستان سعدی', desc: 'خصوصی', dist: 3.2, distText: '۳٫۲', lat: 32.6335, lng: 51.6402, q: 'بیمارستان سعدی اصفهان' },
+    { cat: 'hospital', num: 'H7', name: 'بیمارستان شهید بهشتی', desc: 'تأیید نشده', dist: 3.7, distText: '۳٫۷', lat: 32.6340, lng: 51.6330, q: 'بیمارستان شهید بهشتی اصفهان' },
+    { cat: 'hospital', num: 'H8', name: 'بیمارستان میلاد', desc: 'تأیید نشده', dist: 4.2, distText: '۴٫۲', lat: 32.5965, lng: 51.6225, q: 'بیمارستان میلاد اصفهان' },
+    { cat: 'hospital', num: 'H9', name: 'بیمارستان عیسی بن مریم', desc: 'تأیید نشده', dist: 4.2, distText: '۴٫۲', lat: 32.6485, lng: 51.6675, q: 'بیمارستان عیسی بن مریم اصفهان' },
+    { cat: 'hospital', num: 'H10', name: 'بیمارستان آیت‌الله کاشانی', desc: 'دانشگاهی (خارج از نقشه اصلی)', dist: 5.4, distText: '۵٫۴', lat: 32.6580, lng: 51.6630, q: 'بیمارستان آیت الله کاشانی اصفهان' },
+
+    // مال‌ها و مراکز خرید
+    { cat: 'mall', num: 'M1', name: 'مرکز خرید هزارجریب', desc: 'محلی', dist: 1.3, distText: '۱٫۳', lat: 32.6020, lng: 51.6615, q: 'مرکز خرید هزارجریب اصفهان' },
+    { cat: 'mall', num: 'M2', name: 'مرکز خرید پارک و مجتمع اوسان', desc: 'پرمراجعه، چهارباغ بالا', dist: 2.3, distText: '۲٫۳', lat: 32.6315, lng: 51.6632, q: 'مجتمع پارک اصفهان' },
+    { cat: 'mall', num: 'M3', name: 'ارکیده و مرکز تجاری جلفا', desc: 'تجاری و اداری', dist: 2.7, distText: '۲٫۶ تا ۲٫۷', lat: 32.6348, lng: 51.6552, q: 'مرکز تجاری جلفا اصفهان' },
+    { cat: 'mall', num: 'M4', name: 'کوثر و فیروزه', desc: 'کوثر با بیش از ۴۰۰ مغازه و دفتر', dist: 3.2, distText: '۳٫۲', lat: 32.6400, lng: 51.6625, q: 'مجتمع تجاری کوثر اصفهان' },
+    { cat: 'mall', num: 'M5', name: 'مرکز خرید بلوار', desc: 'مرکز خرید شهری', dist: 3.3, distText: '۳٫۳', lat: 32.6365, lng: 51.6480, q: 'مرکز خرید بلوار اصفهان' },
+    { cat: 'mall', num: 'M6', name: 'اصفهان مال', desc: 'مال با سینما، کافه و رستوران', dist: 4.3, distText: '۴٫۳', lat: 32.6498, lng: 51.6622, q: 'اصفهان مال' },
+    { cat: 'mall', num: 'M7', name: 'اصفهان سیتی سنتر', desc: 'مگامال (خارج از نقشه اصلی)', dist: 7.2, distText: '۷٫۲', lat: 32.5515, lng: 51.6915, q: 'اصفهان سیتی سنتر' },
+
+    // مراکز تفریحی و گردشگری
+    { cat: 'recreation', num: 'T1', name: 'پارک کوهستانی و تله‌کابین صفه', desc: 'تفریحی و کوهستانی', dist: 3.5, distText: '۳٫۵', lat: 32.5835, lng: 51.6490, q: 'پارک کوهستانی صفه اصفهان' },
+    { cat: 'recreation', num: 'T2', name: 'باغ پرندگان اصفهان', desc: 'تفریحی و خانوادگی', dist: 4.8, distText: '۴٫۸', lat: 32.6310, lng: 51.6160, q: 'باغ پرندگان اصفهان' },
+    { cat: 'recreation', num: 'T3', name: 'مجموعه ناژوان', desc: 'طبیعت‌گردی و دوچرخه‌سواری', dist: 5.5, distText: '۵٫۵', lat: 32.6410, lng: 51.6080, q: 'مجموعه تفریحی ناژوان اصفهان' },
+    { cat: 'recreation', num: 'T4', name: 'سی‌وسه‌پل و محور زاینده‌رود', desc: 'گردشگری تاریخی', dist: 4.6, distText: '۴٫۶', lat: 32.6445, lng: 51.6675, q: 'سی و سه پل اصفهان' }
+  ];
+
+  const colorMap = {
+    residential: '#16a34a',
+    hospital: '#dc2626',
+    mall: '#2563eb',
+    recreation: '#ea580c'
+  };
+  const records = [];
+
+  points.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: createIcon(colorMap[p.cat], p.num) })
+      .bindPopup(`
+        <div style="font-family:Vazirmatn,sans-serif;text-align:right;direction:rtl;min-width:195px;">
+          <strong>${p.num} · ${p.name}</strong><br>
+          <span>${p.desc}</span><br>
+          <small>فاصله مستقیم: ${p.distText} کیلومتر</small>
+          <div class="popup-links">
+            <a class="btn-gmap" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">مشاهده تصاویر در گوگل مپ</a>
+            <a class="btn-neshan" href="https://neshan.org/maps/@${p.lat},${p.lng},16z" target="_blank" rel="noopener">مسیریابی در نشان</a>
+          </div>
+        </div>
+      `);
+
+    const tr = document.createElement('tr');
+    tr.className = 'clickable-row';
+    tr.innerHTML = `<td>${p.num}</td><td>${p.name}</td><td>${p.desc}</td><td>${p.distText}</td>`;
+    tr.onclick = () => {
+      document.getElementById('map-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      map.flyTo([p.lat, p.lng], 15);
+      setTimeout(() => marker.openPopup(), 350);
+    };
+    document.querySelector(`#tbl-${p.cat} tbody`).appendChild(tr);
+
+    records.push({ ...p, marker, tr });
+  });
+
+  function toggleLayer(name, btn) {
+    if (name === 'zones') {
+      if (map.hasLayer(layers.zones)) {
+        map.removeLayer(layers.zones);
+        btn.classList.remove('active');
+      } else {
+        map.addLayer(layers.zones);
+        btn.classList.add('active');
+      }
+      return;
+    }
+    btn.classList.toggle('active');
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const maxDist = parseFloat(document.getElementById('radiusFilter').value);
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const activeCats = new Set(
+      Array.from(document.querySelectorAll('.filter-btn[data-cat].active')).map(el => el.dataset.cat)
+    );
+
+    records.forEach(r => {
+      const show = activeCats.has(r.cat) && r.dist <= maxDist && (!query || `${r.name} ${r.desc}`.toLowerCase().includes(query));
+      r.tr.style.display = show ? '' : 'none';
+      if (show) {
+        if (!layers[r.cat].hasLayer(r.marker)) layers[r.cat].addLayer(r.marker);
+      } else {
+        if (layers[r.cat].hasLayer(r.marker)) layers[r.cat].removeLayer(r.marker);
+      }
+    });
+  }
+
+  applyFilters();
+</script>
+
+</body>
+</html>
